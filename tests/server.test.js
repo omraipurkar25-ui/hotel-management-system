@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const serverPath = fileURLToPath(new URL("../server.js", import.meta.url));
@@ -52,11 +55,104 @@ test("server limits public files and sets browser security headers", async (t) =
   assert.match(homeResponse.headers.get("content-security-policy"), /script-src 'self'/);
   assert.doesNotMatch(await homeResponse.text(), /fonts\.googleapis\.com/);
 
-  for (const path of ["/README.md", "/package.json", "/server.js", "/.git/config", "/tests/store.test.js", "/%2e%2e%2fserver.js"]) {
+  for (const path of ["/README.md", "/package.json", "/server.js", "/.git/config", "/.data/accounts.json", "/tests/store.test.js", "/%2e%2e%2fserver.js"]) {
     const response = await fetch(`${baseUrl}${path}`);
     assert.equal(response.status, 404, `${path} should not be publicly served`);
   }
 
   const postResponse = await fetch(baseUrl, { method: "POST" });
   assert.equal(postResponse.status, 405);
+});
+
+test("manager signup and login use hashed passwords and protected sessions", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "staywise-auth-test-"));
+  const authStorePath = join(directory, "accounts.json");
+  const child = spawn(process.execPath, [serverPath], {
+    env: { ...process.env, PORT: "0", AUTH_STORE_PATH: authStorePath },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  t.after(async () => {
+    if (child.exitCode === null) {
+      child.kill();
+      await new Promise((resolve) => child.once("exit", resolve));
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const baseUrl = await waitForServer(child);
+  const initialSession = await fetch(`${baseUrl}/api/auth/session`).then((response) => response.json());
+  assert.equal(initialSession.hasAccounts, false);
+  assert.equal(initialSession.user, null);
+
+  const signupPayload = {
+    name: "Test Manager",
+    email: "Manager@Example.invalid",
+    password: "correct-horse-battery-staple",
+  };
+  const signupHeaders = { Origin: baseUrl, "Content-Type": "application/json" };
+  const rejectedOrigin = await fetch(`${baseUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(signupPayload),
+  });
+  assert.equal(rejectedOrigin.status, 403);
+
+  const weakPassword = await fetch(`${baseUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: signupHeaders,
+    body: JSON.stringify({ ...signupPayload, password: "short" }),
+  });
+  assert.equal(weakPassword.status, 400);
+
+  const signupResponse = await fetch(`${baseUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: signupHeaders,
+    body: JSON.stringify(signupPayload),
+  });
+  assert.equal(signupResponse.status, 200);
+  assert.deepEqual(await signupResponse.json(), {
+    user: { name: "Test Manager", email: "manager@example.invalid" },
+  });
+  const setCookie = signupResponse.headers.get("set-cookie");
+  assert.match(setCookie, /HttpOnly/);
+  assert.match(setCookie, /SameSite=Strict/);
+  const cookie = setCookie.split(";")[0];
+
+  const accountStore = await readFile(authStorePath, "utf8");
+  assert.equal(accountStore.includes(signupPayload.password), false);
+  const storedUser = JSON.parse(accountStore).users[0];
+  assert.equal(storedUser.email, "manager@example.invalid");
+  assert.equal(storedUser.passwordHash.length, 128);
+
+  const signedIn = await fetch(`${baseUrl}/api/auth/session`, { headers: { Cookie: cookie } }).then((response) => response.json());
+  assert.deepEqual(signedIn.user, { name: "Test Manager", email: "manager@example.invalid" });
+
+  const wrongPassword = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: signupHeaders,
+    body: JSON.stringify({ email: signupPayload.email, password: "wrong-password-value" }),
+  });
+  assert.equal(wrongPassword.status, 401);
+
+  const duplicateAccount = await fetch(`${baseUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: signupHeaders,
+    body: JSON.stringify(signupPayload),
+  });
+  assert.equal(duplicateAccount.status, 409);
+
+  const logout = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: "POST",
+    headers: { Origin: baseUrl, Cookie: cookie },
+  });
+  assert.equal(logout.status, 200);
+  const signedOut = await fetch(`${baseUrl}/api/auth/session`, { headers: { Cookie: cookie } }).then((response) => response.json());
+  assert.equal(signedOut.user, null);
+
+  const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: signupHeaders,
+    body: JSON.stringify({ email: signupPayload.email, password: signupPayload.password }),
+  });
+  assert.equal(loginResponse.status, 200);
 });

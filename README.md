@@ -20,7 +20,9 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). To use another port, set `P
 - **Guests:** Browse guest contact details and stay history, or export guest records.
 - **Reports:** Review tracked revenue, occupancy, stay length, completed bookings, and channel mix.
 
-Reservation and room changes are saved in this browser’s local storage. Use the same browser profile to keep working with your data. Existing `staywise-hotel-data-v1` data is cleared on upgrade; to remove newly created records, clear the `staywise-hotel-data-v2` local-storage key. Set the displayed manager name from the profile control; it is saved in this browser and is not a login.
+Create a manager account on first use, then log in with that account on later visits. Passwords are stored as salted scrypt hashes in the local `.data/accounts.json` file, and the server issues an HttpOnly, SameSite session cookie. Sessions are held in memory and end when the server restarts or after eight hours. Sign out from the account control in the sidebar.
+
+Reservation and room changes are saved in this browser’s local storage, separately for each account. Use the same browser profile and account to keep working with your data. Existing `staywise-hotel-data-v1` data is cleared on upgrade; to remove newly created records, clear the `staywise-hotel-data-v2` account-specific local-storage key.
 
 ## Test
 
@@ -28,6 +30,6 @@ Reservation and room changes are saved in this browser’s local storage. Use th
 npm test
 ```
 
-The tests use Node’s built-in test runner and cover the empty starting state, reservation validation, pricing, check-in/check-out state changes, and the server’s file-access and security-header behavior.
+The tests use Node’s built-in test runner and cover account creation/sign-in/sign-out, password hashing and session cookies, empty hotel data, reservation validation and pricing, check-in/check-out, server file access, and security headers.
 
-The local server only exposes the app’s HTML, CSS, and JavaScript assets. It sends a Content Security Policy and browser security headers. Reservation data is stored only in the browser; this demo has no authentication or server-side access controls and is not suitable for real guest personal information or shared production use.
+The server listens only on `127.0.0.1`, restricts static files to the app assets, applies browser security headers, verifies same-origin authentication requests, and rate-limits account attempts. This is a local demo, not production authentication: it does not provide HTTPS, email verification, or password recovery, and hotel records remain in browser storage. Do not use it for real guest personal information or shared production use.

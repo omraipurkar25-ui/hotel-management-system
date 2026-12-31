@@ -2,7 +2,7 @@ import { calculateMetrics, createInitialState, createReservation, dateOffset, ma
 
 const STORAGE_KEY = "staywise-hotel-data-v2";
 const LEGACY_STORAGE_KEY = "staywise-hotel-data-v1";
-const PROFILE_KEY = "staywise-manager-profile-v1";
+const LEGACY_PROFILE_KEY = "staywise-manager-profile-v1";
 const PAGE_NAMES = { dashboard: "Overview", reservations: "Reservations", rooms: "Rooms", guests: "Guests", reports: "Reports" };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
@@ -22,7 +22,16 @@ const icon = (name) => {
 function loadState() {
   try {
     localStorage.removeItem(LEGACY_STORAGE_KEY);
-    const saved = localStorage.getItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_PROFILE_KEY);
+    const key = profile?.email ? `${STORAGE_KEY}:${encodeURIComponent(profile.email)}` : STORAGE_KEY;
+    let saved = localStorage.getItem(key);
+    if (!saved && profile?.email) {
+      saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        localStorage.setItem(key, saved);
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
     if (!saved) return createInitialState();
     const parsed = JSON.parse(saved);
     if (!Array.isArray(parsed.rooms) || !Array.isArray(parsed.guests) || !Array.isArray(parsed.reservations)) {
@@ -35,18 +44,8 @@ function loadState() {
   }
 }
 
-function loadProfile() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
-    if (typeof saved?.name === "string" && saved.name.trim()) return { name: saved.name.trim() };
-  } catch (error) {
-    console.error("Could not load the manager profile:", error);
-  }
-  return { name: "Manager" };
-}
-
-let state = loadState();
-let profile = loadProfile();
+let state = createInitialState();
+let profile = null;
 let activePage = "dashboard";
 let reservationFilter = "all";
 let roomFilter = "all";
@@ -56,10 +55,11 @@ const content = document.querySelector("#page-content");
 const modalBackdrop = document.querySelector("#modal-backdrop");
 const form = document.querySelector("#reservation-form");
 const profileModalBackdrop = document.querySelector("#profile-modal-backdrop");
-const profileForm = document.querySelector("#profile-form");
+const authForm = document.querySelector("#auth-form");
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const key = profile?.email ? `${STORAGE_KEY}:${encodeURIComponent(profile.email)}` : STORAGE_KEY;
+  localStorage.setItem(key, JSON.stringify(state));
 }
 
 function escapeHTML(value) {
@@ -272,7 +272,7 @@ function render() {
   document.querySelector("#breadcrumb-page").textContent = PAGE_NAMES[activePage];
   document.querySelector("#profile-name").textContent = profile.name;
   document.querySelector("#profile-avatar-label").textContent = initials(profile.name);
-  document.querySelector("#profile-button").setAttribute("aria-label", `Edit manager profile for ${profile.name}`);
+  document.querySelector("#profile-button").setAttribute("aria-label", `Open account for ${profile.name}`);
   document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.page === activePage));
   const pending = state.reservations.filter((r) => r.status === "confirmed").length;
   const count = document.querySelector("#reservation-count");
@@ -282,7 +282,7 @@ function render() {
 }
 
 function navigate(page) {
-  if (!pageRenderers[page]) return;
+  if (!profile || !pageRenderers[page]) return;
   activePage = page;
   searchTerm = "";
   document.querySelector("#global-search").value = "";
@@ -307,14 +307,84 @@ function closeReservationModal() {
   modalBackdrop.hidden = true;
 }
 function openProfileModal() {
-  profileForm.elements.displayName.value = profile.name;
-  document.querySelector("#profile-form-error").textContent = "";
+  document.querySelector("#account-name").textContent = profile.name;
+  document.querySelector("#account-email").textContent = profile.email;
+  document.querySelector("#signout-error").textContent = "";
   profileModalBackdrop.hidden = false;
-  profileForm.elements.displayName.focus();
+  document.querySelector("#signout-button").focus();
 }
 function closeProfileModal() {
   profileModalBackdrop.hidden = true;
 }
+let authMode = "signup";
+function setAuthMode(mode) {
+  authMode = mode === "login" ? "login" : "signup";
+  const isSignup = authMode === "signup";
+  const nameField = document.querySelector("#auth-name-field");
+  const confirmField = document.querySelector("#auth-confirm-field");
+  const nameInput = authForm.elements.namedItem("name");
+  const passwordInput = authForm.elements.namedItem("password");
+  const confirmInput = authForm.elements.namedItem("confirmPassword");
+  authForm.reset();
+  nameField.hidden = !isSignup;
+  confirmField.hidden = !isSignup;
+  nameInput.required = isSignup;
+  confirmInput.required = isSignup;
+  passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
+  confirmInput.autocomplete = "new-password";
+  document.querySelector("#auth-title").textContent = isSignup ? "Create your manager account" : "Welcome back";
+  document.querySelector("#auth-description").textContent = isSignup
+    ? "Sign up to access your hotel workspace."
+    : "Log in to continue to your hotel workspace.";
+  document.querySelector("#auth-password-help").hidden = !isSignup;
+  document.querySelector("#auth-submit").textContent = isSignup ? "Create account" : "Log in";
+  document.querySelector("#signup-tab").setAttribute("aria-selected", String(isSignup));
+  document.querySelector("#login-tab").setAttribute("aria-selected", String(!isSignup));
+  document.querySelector("#auth-note").textContent = isSignup
+    ? "Accounts are stored on this computer. Use a unique password."
+    : "Your session is protected with an HttpOnly browser cookie.";
+  document.querySelector("#auth-error").textContent = "";
+}
+
+function showAuthentication(mode) {
+  profile = null;
+  state = createInitialState();
+  document.querySelector("#app-shell").hidden = true;
+  document.querySelector("#auth-screen").hidden = false;
+  setAuthMode(mode);
+  authForm.elements.namedItem("email").focus();
+}
+
+function acceptSession(user) {
+  if (!user || typeof user.name !== "string" || typeof user.email !== "string") {
+    throw new Error("The server returned an invalid account.");
+  }
+  profile = { name: user.name, email: user.email };
+  state = loadState();
+  document.querySelector("#auth-screen").hidden = true;
+  document.querySelector("#app-shell").hidden = false;
+  render();
+}
+
+async function initializeAuthentication() {
+  try {
+    const response = await fetch("/api/auth/session");
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Unable to check your session.");
+    if (result.user) {
+      acceptSession(result.user);
+    } else {
+      document.querySelector("#auth-screen").hidden = false;
+      setAuthMode(result.hasAccounts ? "login" : "signup");
+    }
+  } catch (error) {
+    console.error("Could not check the account session:", error);
+    document.querySelector("#auth-screen").hidden = false;
+    setAuthMode("signup");
+    document.querySelector("#auth-error").textContent = "Could not connect to the hotel server. Refresh to try again.";
+  }
+}
+
 let toastTimer;
 function showToast(message, type = "success") {
   const region = document.querySelector("#toast-region");
@@ -421,22 +491,36 @@ document.querySelector("#reservation-form").addEventListener("submit", (event) =
     document.querySelector("#form-error").textContent = error.message;
   }
 });
-profileForm.addEventListener("submit", (event) => {
+document.querySelector("#signup-tab").addEventListener("click", () => setAuthMode("signup"));
+document.querySelector("#login-tab").addEventListener("click", () => setAuthMode("login"));
+authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const name = profileForm.elements.displayName.value.trim();
-  if (!name) {
-    document.querySelector("#profile-form-error").textContent = "Enter your name to continue.";
+  const name = authForm.elements.namedItem("name").value.trim();
+  const email = authForm.elements.namedItem("email").value.trim();
+  const password = authForm.elements.namedItem("password").value;
+  const confirmPassword = authForm.elements.namedItem("confirmPassword").value;
+  const error = document.querySelector("#auth-error");
+  const submitButton = document.querySelector("#auth-submit");
+  if (authMode === "signup" && password !== confirmPassword) {
+    error.textContent = "Passwords do not match.";
     return;
   }
+  submitButton.disabled = true;
+  error.textContent = "";
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name }));
-    profile = { name };
-    render();
-    closeProfileModal();
-    showToast("Your manager profile has been updated.");
-  } catch (error) {
-    console.error("Could not save the manager profile:", error);
-    document.querySelector("#profile-form-error").textContent = "Unable to save your name in this browser.";
+    const response = await fetch(`/api/auth/${authMode}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(authMode === "signup" ? { name, email, password } : { email, password }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Unable to sign in.");
+    acceptSession(result.user);
+    showToast(authMode === "signup" ? "Your account is ready." : "You are signed in.");
+  } catch (requestError) {
+    error.textContent = requestError.message || "Unable to reach the hotel server.";
+  } finally {
+    submitButton.disabled = false;
   }
 });
 document.querySelector("#modal-close").addEventListener("click", closeReservationModal);
@@ -445,6 +529,17 @@ modalBackdrop.addEventListener("click", (event) => {
 });
 document.querySelector("#profile-button").addEventListener("click", openProfileModal);
 document.querySelector("#profile-modal-close").addEventListener("click", closeProfileModal);
+document.querySelector("#signout-button").addEventListener("click", async () => {
+  const error = document.querySelector("#signout-error");
+  try {
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) throw new Error("Unable to sign out. Try again.");
+    profileModalBackdrop.hidden = true;
+    showAuthentication("login");
+  } catch (signoutError) {
+    error.textContent = signoutError.message || "Unable to reach the hotel server.";
+  }
+});
 profileModalBackdrop.addEventListener("click", (event) => {
   if (event.target === profileModalBackdrop) closeProfileModal();
 });
@@ -464,4 +559,4 @@ window.addEventListener("hashchange", () => navigate(location.hash.slice(1) || "
 
 const initialPage = location.hash.slice(1);
 activePage = pageRenderers[initialPage] ? initialPage : "dashboard";
-render();
+initializeAuthentication();

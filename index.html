@@ -13,7 +13,31 @@
     <script type="module" src="/src/app.js"></script>
   </head>
   <body>
-    <div class="app-shell">
+    <div class="auth-screen" id="auth-screen">
+      <section class="auth-card" aria-labelledby="auth-title">
+        <a class="brand auth-brand" href="#dashboard" aria-label="Staywise">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 24V12.5L16 6l10 6.5V24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 24v-7h8v7M4 24h24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="brand-name">staywise<span>.</span></span>
+        </a>
+        <span class="eyebrow">THE HARBOR HOUSE</span>
+        <h1 id="auth-title">Create your manager account</h1>
+        <p class="auth-description" id="auth-description">Sign up to access your hotel workspace.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Account access">
+          <button id="signup-tab" type="button" role="tab" aria-selected="true">Sign up</button>
+          <button id="login-tab" type="button" role="tab" aria-selected="false">Log in</button>
+        </div>
+        <form id="auth-form">
+          <label class="form-field" id="auth-name-field"><span>Your name</span><input name="name" maxlength="80" autocomplete="name" required /></label>
+          <label class="form-field"><span>Email address</span><input name="email" type="email" maxlength="254" autocomplete="email" required /></label>
+          <label class="form-field"><span>Password</span><input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /><small id="auth-password-help">Use at least 12 characters.</small></label>
+          <label class="form-field" id="auth-confirm-field"><span>Confirm password</span><input name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label>
+          <p class="auth-error" id="auth-error" role="alert"></p>
+          <button class="button button-primary auth-submit" id="auth-submit" type="submit">Create account</button>
+        </form>
+        <p class="auth-note" id="auth-note">Accounts are stored on this computer. Use a unique password.</p>
+      </section>
+    </div>
+    <div class="app-shell" id="app-shell" hidden>
       <aside class="sidebar" aria-label="Main navigation">
         <a class="brand" href="#dashboard" aria-label="Staywise home">
           <span class="brand-mark" aria-hidden="true">
@@ -123,16 +147,14 @@
       </section>
     </div>
     <div class="modal-backdrop" id="profile-modal-backdrop" hidden>
-      <section class="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
         <div class="modal-heading">
-          <div><span class="eyebrow">YOUR WORKSPACE</span><h2 id="profile-modal-title">Manager profile</h2><p>This name appears in your dashboard greeting.</p></div>
+          <div><span class="eyebrow">YOUR WORKSPACE</span><h2 id="profile-modal-title">Account</h2><p>Your signed-in manager account.</p></div>
           <button class="icon-button modal-close" id="profile-modal-close" type="button" aria-label="Close dialog">×</button>
         </div>
-        <form id="profile-form">
-          <label class="form-field"><span>Your name</span><input name="displayName" required maxlength="80" autocomplete="name" placeholder="Enter your name" /></label>
-          <p class="form-error" id="profile-form-error" role="alert"></p>
-          <div class="modal-footer"><span class="form-note">Saved in this browser only.</span><button class="button button-primary" type="submit">Save name</button></div>
-        </form>
+        <div class="account-details"><strong id="account-name"></strong><span id="account-email"></span></div>
+        <p class="form-error" id="signout-error" role="alert"></p>
+        <div class="modal-footer"><span class="form-note">Hotel records remain in this browser.</span><button class="button button-secondary" id="signout-button" type="button">Sign out</button></div>
       </section>
     </div>
     <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
