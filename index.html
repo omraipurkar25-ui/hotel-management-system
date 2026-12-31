@@ -70,9 +70,9 @@
             <p>Our support team is always happy to help.</p>
             <a href="mailto:support@staywise.example">Get in touch <span aria-hidden="true">↗</span></a>
           </div>
-          <button class="profile-button" type="button" aria-label="Signed in as Alex Morgan">
-            <span class="profile-avatar">AM</span>
-            <span class="profile-copy"><strong>Alex Morgan</strong><small>Hotel manager</small></span>
+          <button class="profile-button" id="profile-button" type="button" aria-label="Edit your manager profile">
+            <span class="profile-avatar" id="profile-avatar-label">M</span>
+            <span class="profile-copy"><strong id="profile-name">Manager</strong><small>Hotel manager</small></span>
             <svg class="more-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/><circle cx="16" cy="10" r="1" fill="currentColor"/></svg>
           </button>
         </div>
@@ -119,6 +119,19 @@
           </div>
           <p class="form-error" id="form-error" role="alert"></p>
           <div class="modal-footer"><span class="form-note">Room rates are calculated automatically.</span><button class="button button-primary" type="submit">Create reservation <span aria-hidden="true">→</span></button></div>
+        </form>
+      </section>
+    </div>
+    <div class="modal-backdrop" id="profile-modal-backdrop" hidden>
+      <section class="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+        <div class="modal-heading">
+          <div><span class="eyebrow">YOUR WORKSPACE</span><h2 id="profile-modal-title">Manager profile</h2><p>This name appears in your dashboard greeting.</p></div>
+          <button class="icon-button modal-close" id="profile-modal-close" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <form id="profile-form">
+          <label class="form-field"><span>Your name</span><input name="displayName" required maxlength="80" autocomplete="name" placeholder="Enter your name" /></label>
+          <p class="form-error" id="profile-form-error" role="alert"></p>
+          <div class="modal-footer"><span class="form-note">Saved in this browser only.</span><button class="button button-primary" type="submit">Save name</button></div>
         </form>
       </section>
     </div>

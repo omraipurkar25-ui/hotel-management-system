@@ -20,7 +20,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). To use another port, set `P
 - **Guests:** Browse guest contact details and stay history, or export guest records.
 - **Reports:** Review tracked revenue, occupancy, stay length, completed bookings, and channel mix.
 
-Reservation and room changes are saved in this browser’s local storage. Use the same browser profile to keep working with your data. Existing `staywise-hotel-data-v1` data is cleared on upgrade; to remove newly created records, clear the `staywise-hotel-data-v2` local-storage key. This browser-only demo has no authentication or server-side access controls; do not use it to store real guest personal information.
+Reservation and room changes are saved in this browser’s local storage. Use the same browser profile to keep working with your data. Existing `staywise-hotel-data-v1` data is cleared on upgrade; to remove newly created records, clear the `staywise-hotel-data-v2` local-storage key. Set the displayed manager name from the profile control; it is saved in this browser and is not a login.
 
 ## Test
 
@@ -30,4 +30,4 @@ npm test
 
 The tests use Node’s built-in test runner and cover the empty starting state, reservation validation, pricing, check-in/check-out state changes, and the server’s file-access and security-header behavior.
 
-The local server only exposes the app’s HTML, CSS, and JavaScript assets. It sends a Content Security Policy and browser security headers. Reservation data is stored only in the browser; this demo has no login or server-side authorization and is not suitable for real guest data or shared production use.
+The local server only exposes the app’s HTML, CSS, and JavaScript assets. It sends a Content Security Policy and browser security headers. Reservation data is stored only in the browser; this demo has no authentication or server-side access controls and is not suitable for real guest personal information or shared production use.

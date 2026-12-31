@@ -2,6 +2,7 @@ import { calculateMetrics, createInitialState, createReservation, dateOffset, ma
 
 const STORAGE_KEY = "staywise-hotel-data-v2";
 const LEGACY_STORAGE_KEY = "staywise-hotel-data-v1";
+const PROFILE_KEY = "staywise-manager-profile-v1";
 const PAGE_NAMES = { dashboard: "Overview", reservations: "Reservations", rooms: "Rooms", guests: "Guests", reports: "Reports" };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
@@ -34,7 +35,18 @@ function loadState() {
   }
 }
 
+function loadProfile() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+    if (typeof saved?.name === "string" && saved.name.trim()) return { name: saved.name.trim() };
+  } catch (error) {
+    console.error("Could not load the manager profile:", error);
+  }
+  return { name: "Manager" };
+}
+
 let state = loadState();
+let profile = loadProfile();
 let activePage = "dashboard";
 let reservationFilter = "all";
 let roomFilter = "all";
@@ -43,6 +55,8 @@ let searchTerm = "";
 const content = document.querySelector("#page-content");
 const modalBackdrop = document.querySelector("#modal-backdrop");
 const form = document.querySelector("#reservation-form");
+const profileModalBackdrop = document.querySelector("#profile-modal-backdrop");
+const profileForm = document.querySelector("#profile-form");
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -164,7 +178,7 @@ function dashboardPage() {
   const revenueBars = dailyRevenue.map((amount) => amount ? Math.max(6, Math.round((amount / maximumDailyRevenue) * 90)) : 0);
   const chartDays = [1, Math.floor(currentDay * 0.25), Math.floor(currentDay * 0.5), Math.floor(currentDay * 0.75), currentDay];
   const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short" }).format(new Date());
-  return `${pageHeader(fullDate.format(new Date()).toUpperCase(), "Good morning, Alex <span class='heading-wave'>✳</span>", "Here’s what’s happening at your property today.", buttonNewReservation())}
+  return `${pageHeader(fullDate.format(new Date()).toUpperCase(), `Good morning, ${escapeHTML(profile.name)} <span class='heading-wave'>✳</span>`, "Here’s what’s happening at your property today.", buttonNewReservation())}
     <div class="metric-grid">
       ${metricCard("Occupancy rate", `${metrics.occupancy}%`, "Live", "rooms occupied", "bed", "blue", "neutral")}
       ${metricCard("Tracked revenue", money.format(metrics.revenue), hasRevenue ? "Recorded" : "No data yet", hasRevenue ? "current and completed stays" : "bookings will appear here", "dollar", "green", "neutral")}
@@ -256,6 +270,9 @@ const pageRenderers = { dashboard: dashboardPage, reservations: reservationsPage
 function render() {
   content.innerHTML = pageRenderers[activePage]();
   document.querySelector("#breadcrumb-page").textContent = PAGE_NAMES[activePage];
+  document.querySelector("#profile-name").textContent = profile.name;
+  document.querySelector("#profile-avatar-label").textContent = initials(profile.name);
+  document.querySelector("#profile-button").setAttribute("aria-label", `Edit manager profile for ${profile.name}`);
   document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.page === activePage));
   const pending = state.reservations.filter((r) => r.status === "confirmed").length;
   const count = document.querySelector("#reservation-count");
@@ -288,6 +305,15 @@ function openReservationModal() {
 }
 function closeReservationModal() {
   modalBackdrop.hidden = true;
+}
+function openProfileModal() {
+  profileForm.elements.displayName.value = profile.name;
+  document.querySelector("#profile-form-error").textContent = "";
+  profileModalBackdrop.hidden = false;
+  profileForm.elements.displayName.focus();
+}
+function closeProfileModal() {
+  profileModalBackdrop.hidden = true;
 }
 let toastTimer;
 function showToast(message, type = "success") {
@@ -395,12 +421,36 @@ document.querySelector("#reservation-form").addEventListener("submit", (event) =
     document.querySelector("#form-error").textContent = error.message;
   }
 });
+profileForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = profileForm.elements.displayName.value.trim();
+  if (!name) {
+    document.querySelector("#profile-form-error").textContent = "Enter your name to continue.";
+    return;
+  }
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name }));
+    profile = { name };
+    render();
+    closeProfileModal();
+    showToast("Your manager profile has been updated.");
+  } catch (error) {
+    console.error("Could not save the manager profile:", error);
+    document.querySelector("#profile-form-error").textContent = "Unable to save your name in this browser.";
+  }
+});
 document.querySelector("#modal-close").addEventListener("click", closeReservationModal);
 modalBackdrop.addEventListener("click", (event) => {
   if (event.target === modalBackdrop) closeReservationModal();
 });
+document.querySelector("#profile-button").addEventListener("click", openProfileModal);
+document.querySelector("#profile-modal-close").addEventListener("click", closeProfileModal);
+profileModalBackdrop.addEventListener("click", (event) => {
+  if (event.target === profileModalBackdrop) closeProfileModal();
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !modalBackdrop.hidden) closeReservationModal();
+  if (event.key === "Escape" && !profileModalBackdrop.hidden) closeProfileModal();
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     document.querySelector("#global-search").focus();
