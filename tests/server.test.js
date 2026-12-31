@@ -162,3 +162,53 @@ test("manager signup and login use hashed passwords and protected sessions", asy
   });
   assert.equal(loginResponse.status, 200);
 });
+
+test("manager signup accepts the configured public frontend origin", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "staywise-auth-test-"));
+  const child = spawn(process.execPath, [serverPath], {
+    env: {
+      ...process.env,
+      PORT: "0",
+      AUTH_STORE_PATH: join(directory, "accounts.json"),
+      TRUST_PROXY: "true",
+      PUBLIC_ORIGINS: "https://staywise-hotel-management-omraipurkar25.netlify.app",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  t.after(async () => {
+    if (child.exitCode === null) {
+      child.kill();
+      await new Promise((resolve) => child.once("exit", resolve));
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const baseUrl = await waitForServer(child);
+  const rejectedOrigin = await fetch(`${baseUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: {
+      Origin: "https://another-site.netlify.app",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name: "Untrusted Manager",
+      email: "untrusted@example.invalid",
+      password: "correct-horse-battery-staple",
+    }),
+  });
+  assert.equal(rejectedOrigin.status, 403);
+
+  const signupResponse = await fetch(`${baseUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: {
+      Origin: "https://staywise-hotel-management-omraipurkar25.netlify.app",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name: "Netlify Manager",
+      email: "netlify@example.invalid",
+      password: "correct-horse-battery-staple",
+    }),
+  });
+  assert.equal(signupResponse.status, 200);
+});

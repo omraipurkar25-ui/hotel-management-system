@@ -10,6 +10,7 @@ const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "127.0.0.1";
 const trustProxy = process.env.TRUST_PROXY === "true";
 const authStorePath = resolve(process.env.AUTH_STORE_PATH || join(root, ".data", "accounts.json"));
+const publicOrigins = new Set((process.env.PUBLIC_ORIGINS || "").split(",").map((origin) => origin.trim()).filter(Boolean));
 const sessionDurationMs = 8 * 60 * 60 * 1000;
 const passwordHashLength = 64;
 const scrypt = promisify(scryptCallback);
@@ -120,7 +121,8 @@ function originIsSame(request) {
   const requestHost = forwardedHost || request.headers.host;
   if (!origin || !requestHost || !["http", "https"].includes(protocol)) return false;
   try {
-    return new URL(origin).origin === `${protocol}://${requestHost}`;
+    const requestOrigin = new URL(origin).origin;
+    return requestOrigin === `${protocol}://${requestHost}` || publicOrigins.has(requestOrigin);
   } catch {
     return false;
   }

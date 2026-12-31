@@ -16,6 +16,10 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). To use another port, set `P
 
 Use [Render’s deploy flow](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fomraipurkar25-ui%2Fhotel-management-system) and authorize access to this repository. The included Blueprint configures the free Node web service and Render’s HTTPS proxy. Free services sleep when idle and use an ephemeral filesystem, so manager accounts are lost when the service spins down, restarts, or redeploys. This deployment is for preview only.
 
+## Deploy the public frontend on Netlify
+
+Connect this repository to Netlify and use the included `netlify.toml`. Netlify builds the frontend into `dist/` and proxies `/api/*` requests to the Render service, so sign-up and login continue to work on the Netlify domain. The Render Blueprint allows the configured Netlify origin; if you change the Netlify site name, update `PUBLIC_ORIGINS` in `render.yaml` to match. Hotel records stay in each manager’s browser, and Render’s free account store is ephemeral, so this setup is for preview use only.
+
 ## Use the app
 
 - **Overview:** Review occupancy, revenue, arrivals, departures, room status, and today’s reservations.
