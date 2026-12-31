@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || "127.0.0.1";
+const trustProxy = process.env.TRUST_PROXY === "true";
 const authStorePath = resolve(process.env.AUTH_STORE_PATH || join(root, ".data", "accounts.json"));
 const sessionDurationMs = 8 * 60 * 60 * 1000;
 const passwordHashLength = 64;
@@ -81,8 +83,15 @@ function serializeAccountWrite(task) {
   return result;
 }
 
-function sessionCookie(token, maxAge) {
-  return `staywise_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}`;
+function requestUsesHttps(request) {
+  if (request.socket.encrypted) return true;
+  if (!trustProxy) return false;
+  return request.headers["x-forwarded-proto"]?.split(",")[0].trim() === "https";
+}
+
+function sessionCookie(token, maxAge, request) {
+  const secure = requestUsesHttps(request) ? "; Secure" : "";
+  return `staywise_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
 }
 
 function readSessionToken(request) {
@@ -105,10 +114,13 @@ function currentUser(request, records) {
 
 function originIsSame(request) {
   const origin = request.headers.origin;
-  const host = request.headers.host;
-  if (!origin || !host) return false;
+  const forwardedProtocol = trustProxy ? request.headers["x-forwarded-proto"]?.split(",")[0].trim() : "";
+  const forwardedHost = trustProxy ? request.headers["x-forwarded-host"]?.split(",")[0].trim() : "";
+  const protocol = forwardedProtocol || (request.socket.encrypted ? "https" : "http");
+  const requestHost = forwardedHost || request.headers.host;
+  if (!origin || !requestHost || !["http", "https"].includes(protocol)) return false;
   try {
-    return new URL(origin).origin === `${request.socket.encrypted ? "https" : "http"}://${host}`;
+    return new URL(origin).origin === `${protocol}://${requestHost}`;
   } catch {
     return false;
   }
@@ -146,14 +158,14 @@ async function readJson(request) {
   }
 }
 
-function createSession(user, response) {
+function createSession(user, request, response) {
   for (const [token, session] of sessions) {
     if (session.expiresAt <= Date.now()) sessions.delete(token);
   }
   const token = randomBytes(32).toString("base64url");
   sessions.set(token, { email: user.email, expiresAt: Date.now() + sessionDurationMs });
   json(response, 200, { user: { name: user.name, email: user.email } }, {
-    "Set-Cookie": sessionCookie(token, Math.floor(sessionDurationMs / 1000)),
+    "Set-Cookie": sessionCookie(token, Math.floor(sessionDurationMs / 1000), request),
   });
 }
 
@@ -177,7 +189,7 @@ async function handleAuth(request, response, pathname) {
   }
   if (pathname === "/api/auth/logout") {
     sessions.delete(readSessionToken(request));
-    json(response, 200, { ok: true }, { "Set-Cookie": sessionCookie("", 0) });
+    json(response, 200, { ok: true }, { "Set-Cookie": sessionCookie("", 0, request) });
     return;
   }
   if (!withinRateLimit(request)) {
@@ -213,7 +225,7 @@ async function handleAuth(request, response, pathname) {
         await saveUsers([...records, createdUser]);
         return createdUser;
       });
-      createSession(user, response);
+      createSession(user, request, response);
       return;
     }
 
@@ -229,7 +241,7 @@ async function handleAuth(request, response, pathname) {
     if (savedHash.length !== actualHash.length || !timingSafeEqual(savedHash, actualHash)) {
       throw httpError(401, "Email or password is incorrect.");
     }
-    createSession(user, response);
+    createSession(user, request, response);
   } catch (error) {
     if (error.status) {
       json(response, error.status, { error: error.message });
@@ -295,6 +307,7 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Staywise is running at http://127.0.0.1:${server.address().port}`);
+server.listen(port, host, () => {
+  const displayHost = host === "0.0.0.0" ? "127.0.0.1" : host;
+  console.log(`Staywise is running at http://${displayHost}:${server.address().port}`);
 });

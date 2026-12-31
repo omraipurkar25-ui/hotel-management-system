@@ -12,6 +12,10 @@ npm start
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173). To use another port, set `PORT` before starting the server.
 
+## Deploy a free preview
+
+Use [Render’s deploy flow](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fomraipurkar25-ui%2Fhotel-management-system) and authorize access to this repository. The included Blueprint configures the free Node web service and Render’s HTTPS proxy. Free services sleep when idle and use an ephemeral filesystem, so manager accounts are lost when the service spins down, restarts, or redeploys. This deployment is for preview only.
+
 ## Use the app
 
 - **Overview:** Review occupancy, revenue, arrivals, departures, room status, and today’s reservations.

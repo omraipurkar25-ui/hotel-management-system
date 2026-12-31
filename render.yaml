@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: staywise-hotel-management
+    runtime: node
+    plan: free
+    branch: omraipurkar25-ui-hotel-management-system
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/auth/session
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"

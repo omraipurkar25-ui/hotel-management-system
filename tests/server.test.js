@@ -68,7 +68,7 @@ test("manager signup and login use hashed passwords and protected sessions", asy
   const directory = await mkdtemp(join(tmpdir(), "staywise-auth-test-"));
   const authStorePath = join(directory, "accounts.json");
   const child = spawn(process.execPath, [serverPath], {
-    env: { ...process.env, PORT: "0", AUTH_STORE_PATH: authStorePath },
+    env: { ...process.env, PORT: "0", AUTH_STORE_PATH: authStorePath, TRUST_PROXY: "true" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   t.after(async () => {
@@ -89,7 +89,12 @@ test("manager signup and login use hashed passwords and protected sessions", asy
     email: "Manager@Example.invalid",
     password: "correct-horse-battery-staple",
   };
-  const signupHeaders = { Origin: baseUrl, "Content-Type": "application/json" };
+  const signupHeaders = {
+    Origin: "https://staywise.example",
+    "Content-Type": "application/json",
+    "X-Forwarded-Proto": "https",
+    "X-Forwarded-Host": "staywise.example",
+  };
   const rejectedOrigin = await fetch(`${baseUrl}/api/auth/signup`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -116,6 +121,7 @@ test("manager signup and login use hashed passwords and protected sessions", asy
   const setCookie = signupResponse.headers.get("set-cookie");
   assert.match(setCookie, /HttpOnly/);
   assert.match(setCookie, /SameSite=Strict/);
+  assert.match(setCookie, /Secure/);
   const cookie = setCookie.split(";")[0];
 
   const accountStore = await readFile(authStorePath, "utf8");
@@ -143,7 +149,7 @@ test("manager signup and login use hashed passwords and protected sessions", asy
 
   const logout = await fetch(`${baseUrl}/api/auth/logout`, {
     method: "POST",
-    headers: { Origin: baseUrl, Cookie: cookie },
+    headers: { ...signupHeaders, Cookie: cookie },
   });
   assert.equal(logout.status, 200);
   const signedOut = await fetch(`${baseUrl}/api/auth/session`, { headers: { Cookie: cookie } }).then((response) => response.json());
