@@ -18,7 +18,7 @@ Use [Render’s deploy flow](https://render.com/deploy?repo=https%3A%2F%2Fgithub
 
 ## Deploy the public frontend on Netlify
 
-Connect this repository to Netlify and use the included `netlify.toml`. Netlify builds the frontend into `dist/` and proxies `/api/*` requests to the Render service, so sign-up and login continue to work on the Netlify domain. The Render Blueprint allows the configured Netlify origin; if you change the Netlify site name, update `PUBLIC_ORIGINS` in `render.yaml` to match. Hotel records stay in each manager’s browser, and Render’s free account store is ephemeral, so this setup is for preview use only.
+The public Netlify site is connected to the `omraipurkar25-ui-hotel-management-system` GitHub branch and deploys automatically on pushes. It uses the included `netlify.toml` to run `npm run build`, publish `dist/`, and proxy `/api/*` requests to Render so sign-up and login work on the Netlify domain. The Render Blueprint allows the configured Netlify origin; if you change the Netlify site name, update `PUBLIC_ORIGINS` in `render.yaml` to match. Hotel records stay in each manager’s browser, and Render’s free account store is ephemeral, so this setup is for preview use only.
 
 ## Use the app
 
