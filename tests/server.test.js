@@ -163,7 +163,7 @@ test("manager signup and login use hashed passwords and protected sessions", asy
   assert.equal(loginResponse.status, 200);
 });
 
-test("manager signup accepts the configured public frontend origin", async (t) => {
+test("manager signup accepts only the default public frontend origin", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "staywise-auth-test-"));
   const child = spawn(process.execPath, [serverPath], {
     env: {
@@ -171,7 +171,7 @@ test("manager signup accepts the configured public frontend origin", async (t) =
       PORT: "0",
       AUTH_STORE_PATH: join(directory, "accounts.json"),
       TRUST_PROXY: "true",
-      PUBLIC_ORIGINS: "https://staywise-hotel-management-omraipurkar25.netlify.app",
+      PUBLIC_ORIGINS: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
