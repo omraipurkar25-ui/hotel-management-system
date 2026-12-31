@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f6f8" />
+    <meta
+      name="description"
+      content="A calm, clear workspace for running your hotel."
+    />
+    <title>Staywise — Hotel management</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/src/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#dashboard" aria-label="Staywise home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M6 24V12.5L16 6l10 6.5V24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M12 24v-7h8v7M4 24h24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">staywise<span>.</span></span>
+        </a>
+
+        <div class="property-picker">
+          <span class="property-avatar">H</span>
+          <span class="property-copy"><strong>The Harbor House</strong><small>Portland, Maine</small></span>
+          <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <span class="nav-label">WORKSPACE</span>
+        <nav class="nav-list">
+          <a class="nav-link active" href="#dashboard" data-page="dashboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+            <span>Overview</span>
+          </a>
+          <a class="nav-link" href="#reservations" data-page="reservations">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h3M8 16h7"/></svg>
+            <span>Reservations</span><span class="nav-count" id="reservation-count"></span>
+          </a>
+          <a class="nav-link" href="#rooms" data-page="rooms">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 19.5v-9a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v9M3.5 15.5h17M6 8.5V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2.5M7 12.5h.01M10 12.5h.01"/></svg>
+            <span>Rooms</span>
+          </a>
+          <a class="nav-link" href="#guests" data-page="guests">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.7M18 14a5 5 0 0 1 3.5 4.8"/></svg>
+            <span>Guests</span>
+          </a>
+          <a class="nav-link mobile-report-link" href="#reports" data-page="reports">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6 16V9M12 16V4M18 16v-4"/></svg>
+            <span>Reports</span>
+          </a>
+        </nav>
+
+        <span class="nav-label nav-label-spaced">MANAGE</span>
+        <nav class="nav-list">
+          <a class="nav-link" href="#reports" data-page="reports">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6 16V9M12 16V4M18 16v-4"/></svg>
+            <span>Reports</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="help-card">
+            <span class="help-icon">?</span>
+            <strong>Need a hand?</strong>
+            <p>Our support team is always happy to help.</p>
+            <a href="mailto:support@staywise.example">Get in touch <span aria-hidden="true">↗</span></a>
+          </div>
+          <button class="profile-button" type="button" aria-label="Signed in as Alex Morgan">
+            <span class="profile-avatar">AM</span>
+            <span class="profile-copy"><strong>Alex Morgan</strong><small>Hotel manager</small></span>
+            <svg class="more-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/><circle cx="16" cy="10" r="1" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="breadcrumb"><span>The Harbor House</span><span class="breadcrumb-slash">/</span><strong id="breadcrumb-page">Overview</strong></div>
+          <div class="topbar-actions">
+            <label class="search-box">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8"/><path d="m13.2 13.2 4 4"/></svg>
+              <input id="global-search" type="search" placeholder="Search anything..." autocomplete="off" aria-label="Search this page" />
+              <kbd>⌘ K</kbd>
+            </label>
+            <button class="icon-button notification-button" id="notification-button" type="button" aria-label="Notifications">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-dot"></span>
+            </button>
+            <span class="topbar-divider"></span>
+            <span class="today-label" id="today-label"></span>
+          </div>
+        </header>
+
+        <div class="mobile-brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none"><path d="M6 24V12.5L16 6l10 6.5V24M12 24v-7h8v7M4 24h24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-name">staywise<span>.</span></span></div>
+
+        <section class="page-content" id="page-content" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-heading">
+          <div><span class="eyebrow">THE HARBOR HOUSE</span><h2 id="modal-title">New reservation</h2><p>Add a guest and reserve a room.</p></div>
+          <button class="icon-button modal-close" id="modal-close" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <form id="reservation-form">
+          <div class="form-grid">
+            <label class="form-field form-field-wide"><span>Guest name</span><input name="guestName" required maxlength="80" placeholder="Guest full name" /></label>
+            <label class="form-field"><span>Email address</span><input name="email" type="email" required maxlength="120" placeholder="guest@example.com" /></label>
+            <label class="form-field"><span>Phone number</span><input name="phone" type="tel" required maxlength="32" placeholder="Phone number" /></label>
+            <label class="form-field"><span>Room</span><select name="roomId" id="room-select" required></select></label>
+            <label class="form-field"><span>Number of guests</span><select name="partySize"><option value="1">1 guest</option><option value="2" selected>2 guests</option><option value="3">3 guests</option><option value="4">4 guests</option></select></label>
+            <label class="form-field"><span>Check-in</span><input name="checkIn" type="date" required /></label>
+            <label class="form-field"><span>Check-out</span><input name="checkOut" type="date" required /></label>
+          </div>
+          <p class="form-error" id="form-error" role="alert"></p>
+          <div class="modal-footer"><span class="form-note">Room rates are calculated automatically.</span><button class="button button-primary" type="submit">Create reservation <span aria-hidden="true">→</span></button></div>
+        </form>
+      </section>
+    </div>
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>
